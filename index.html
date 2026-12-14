@@ -1185,11 +1185,12 @@ function diff(c){
   else v = Math.min(.74, .62 + (c-30)*.005);
   return {n:n, v:v, gap:Math.max(1450, (1800 + n*330) * Math.pow(.12/v, .4))};
 }
+/* Items arrive one at a time, spread out in time and sideways, so they never line up in a row.
+   The number of items on screen still grows with difficulty because they come more often. */
+var lastXf = .5;
 function spawn(){
-  var n = diff(G.caught).n, cols = [], k, j, t;
-  for (k=0;k<n;k++) cols.push(k);
-  for (k=n-1;k>0;k--){ j = Math.floor(Math.random()*(k+1)); t = cols[k]; cols[k] = cols[j]; cols[j] = t; }   /* each item gets its own lane */
-  for (k=0;k<n;k++) spawnOne(-110 - Math.random()*H*.18, (cols[k] + .15 + Math.random()*.7)/n);
+  var xf; do { xf = .08 + Math.random()*.84; } while (Math.abs(xf - lastXf) < .28);
+  lastXf = xf; spawnOne(-110, xf);
 }
 function hurt(){          /* a life is lost: reset the combo, and start the heart rescue timer the first time */
   G.lives--; G.streak = 0;
@@ -1202,7 +1203,7 @@ function loop(t){
   var dir = (G.r ? 1 : 0) - (G.l ? 1 : 0);
   if (dir) setBin(binX + dir * Math.max(520, W*.7) * dt);   /* horizontal only */
   G.spawnIn -= dt*1000;
-  if (G.spawnIn <= 0) { spawn(); G.spawnIn = diff(G.caught).gap; }
+  if (G.spawnIn <= 0) { spawn(); var df = diff(G.caught); G.spawnIn = Math.max(450, df.gap/df.n) * (.8 + Math.random()*.4); }
   if (G.lost && G.lives < 3){
     G.heartIn -= dt*1000;
     if (G.heartIn <= 0){
